@@ -13,7 +13,7 @@ py -3.10 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 .\.venv\Scripts\keer --download-model small
 ollama pull qwen3:4b
-.\.venv\Scripts\keer --listen
+.\.venv\Scripts\keer-desktop
 ```
 
 The default voice stack is multilingual Whisper small (244M parameters) and
@@ -21,7 +21,9 @@ Qwen3 4B for general command understanding. The existing Qwen2.5 Coder 3B
 remains available for coding-oriented tasks. Whisper and Ollama weights stay
 local; no API keys are needed.
 
-`--listen` opts into visible continuous microphone listening. Say “Jarvis”
+Running `keer-desktop` opens the desktop window without a terminal and starts visible microphone listening. Running `keer` opens the same window from the terminal.
+The window shows a red live microphone indicator, the latest transcript,
+completed actions, and replies. Use its Stop microphone button to pause. Say “Jarvis”
 followed by one request, or “Jarvis stop” to exit. Ctrl+C also stops it. Audio
 is handled in memory and not written to disk.
 

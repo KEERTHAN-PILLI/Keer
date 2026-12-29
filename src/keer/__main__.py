@@ -1,8 +1,9 @@
-"""CLI entry point for KEER Phase 1."""
+"""CLI and desktop entry point for KEER."""
 
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import sys
 
@@ -12,11 +13,26 @@ from keer.core.assistant import Assistant, response_for
 from keer.llm.ollama import OllamaBrain
 
 
+class _NullTextStream(io.TextIOBase):
+    """Discard console text when the app is launched through pythonw.exe."""
+
+    @property
+    def encoding(self) -> str:
+        return "utf-8"
+
+    def write(self, text: str) -> int:
+        return len(text)
+
+    def flush(self) -> None:
+        pass
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description="Local English and Telugu voice assistant")
     result.add_argument("--model", default="small", help="Cached multilingual Whisper model (default: small)")
     result.add_argument("--seconds", type=float, default=5, help="Duration of each recording, 0.25–60")
     result.add_argument("--listen", action="store_true", help="Enable visible continuous, wake-word listening")
+    result.add_argument("--console", action="store_true", help="Use the earlier press-Enter console mode")
     result.add_argument("--ollama-model", default="qwen3:4b", help="Installed local Ollama model")
     result.add_argument("--check-ollama", action="store_true", help="Check local Ollama and selected model")
     result.add_argument("--download-model", metavar="SIZE", help="Explicitly download/cache a Whisper model")
@@ -28,6 +44,10 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    if sys.stdout is None:
+        sys.stdout = _NullTextStream()
+    if sys.stderr is None:
+        sys.stderr = _NullTextStream()
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -55,11 +75,16 @@ def main() -> int:
             brain.check_model()
             print(f"Ollama is ready with {args.ollama_model}.")
             return 0
-        assistant = Assistant(seconds=args.seconds, model=args.model, ollama_model=args.ollama_model)
         if args.listen:
+            assistant = Assistant(seconds=args.seconds, model=args.model, ollama_model=args.ollama_model)
             assistant.run_listen()
-        else:
+        elif args.console:
+            assistant = Assistant(seconds=args.seconds, model=args.model, ollama_model=args.ollama_model)
             assistant.run()
+        else:
+            from keer.ui.app import run_gui
+
+            run_gui()
         return 0
     except (RuntimeError, ValueError, OSError) as exc:
         print(f"KEER: {exc}", file=sys.stderr)

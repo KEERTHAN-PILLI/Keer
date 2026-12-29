@@ -26,6 +26,11 @@ class Microphone:
     def list_devices() -> list[dict[str, object]]:
         return [dict(item) for item in sd.query_devices()]
 
+    @staticmethod
+    def stop() -> None:
+        """Interrupt and release an active recording stream if one exists."""
+        sd.stop()
+
     def record(self, seconds: float) -> Recording:
         if not 0.25 <= seconds <= 60:
             raise ValueError("Recording length must be between 0.25 and 60 seconds.")

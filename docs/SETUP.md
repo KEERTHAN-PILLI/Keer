@@ -30,18 +30,20 @@ KEER's configured model:
 .\.venv\Scripts\keer --check-ollama
 ```
 
-Start hands-free voice commands. This flag explicitly opts into active
-listening in visible short chunks:
+Start KEER. The desktop window opens and begins visible listening automatically
+when you run it. Use `keer-desktop` to open the window without a terminal.
 
 ```powershell
-.\.venv\Scripts\keer --listen
+.\.venv\Scripts\keer-desktop
 ```
 
-Say “Jarvis” followed by one request, such as “Jarvis, open Notepad” or
+The window has a red microphone-on indicator while capturing, displays each
+transcript, and logs completed actions and responses. Click **Stop microphone**
+to pause or close the window to exit. Say “Jarvis” followed by one request, such as “Jarvis, open Notepad” or
 “Jarvis, open YouTube.” Say “Jarvis stop” or press Ctrl+C to exit. Audio is
 processed in memory and not saved. Change recording chunk duration with
-`--seconds 8`. To use the earlier press-Enter mode, run `keer` without
-`--listen`.
+`--seconds 8`. To use the earlier press-Enter mode, run `keer --console`. The
+terminal-only continuous listener is `keer --listen`.
 
 Supported initial actions: open Chrome, VS Code, Notepad, Calculator, common
 folders, or an HTTPS website; change volume; scroll the active page. Unsupported

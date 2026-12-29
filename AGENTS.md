@@ -7,4 +7,4 @@
 - Never commit audio, screenshots, model weights, virtual environments, local databases, or secrets.
 - Run `python -m pytest` and `ruff check .` after code changes.
 - Keep voice actions registered and parameter-validated; never execute generated shell text.
-- Keep microphone listening visible and explicitly activated with `--listen`.
+- Keep microphone listening visible; the normal GUI launch is the user's explicit start action and must include an immediate Stop control.

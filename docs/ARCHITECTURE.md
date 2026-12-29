@@ -1,7 +1,9 @@
 # KEER voice-command architecture
 
-`keer.__main__` provides the CLI. `--listen` opts into a visible repeated-chunk
-microphone loop. `core.assistant` waits for an English or Telugu wake phrase,
+`keer.__main__` opens `ui.app` by default. The Tk window starts a visible
+repeated-chunk microphone loop and shows status, transcript, action, and reply
+events. `--listen` starts the terminal listener; `--console` uses press-Enter
+recording. `core.assistant` waits for an English or Telugu wake phrase,
 then calls `llm.ollama` for one constrained JSON intent. `tools.desktop` checks
 the action and every parameter against registered allowlists before using
 Windows process launch, Explorer, the default browser, or media/navigation keys.

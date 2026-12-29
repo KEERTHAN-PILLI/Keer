@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 
 from keer.audio.microphone import Microphone
 from keer.audio.speech import Speaker
@@ -32,18 +33,29 @@ def extract_wake_command(text: str) -> tuple[bool, str]:
 
 
 class Assistant:
-    def __init__(self, seconds: float = 5, model: str = "small", ollama_model: str = "qwen3:4b") -> None:
+    def __init__(
+        self,
+        seconds: float = 5,
+        model: str = "small",
+        ollama_model: str = "qwen3:4b",
+        on_event: Callable[[str, str], None] | None = None,
+    ) -> None:
         self.seconds = seconds
         self.microphone = Microphone()
         self.transcriber = Transcriber(model)
         self.speaker = Speaker()
         self.brain = OllamaBrain(ollama_model)
         self.tools = DesktopTools()
+        self.on_event = on_event
         self._stopped = False
+
+    def _notify(self, event: str, message: str = "") -> None:
+        if self.on_event is not None:
+            self.on_event(event, message)
 
     def stop(self) -> None:
         self._stopped = True
-        self.speaker.close()
+        self.microphone.stop()
 
     def run(self) -> None:
         print("KEER manual mode. Say 'Jarvis stop' or press Ctrl+C to exit.")
@@ -71,6 +83,7 @@ class Assistant:
             print("\nStopping KEER.")
         finally:
             self.stop()
+            self.speaker.close()
 
     def _handle_command(self, text: str, language: str | None) -> bool:
         """Handle one wake-qualified command. Return False for the voice stop command."""
@@ -81,35 +94,46 @@ class Assistant:
             self.speaker.speak("Yes?", language)
             return True
         try:
+            self._notify("processing", "Understanding your request locally…")
             intent = self.brain.understand(text, language, before_llm=self.transcriber.unload)
+            if self._stopped:
+                return False
             if intent.action == "unsupported":
                 reply = intent.reply
             else:
                 result = self.tools.execute(intent)
+                self._notify("action", result)
                 reply = intent.reply or result
         except (OllamaError, ToolError) as exc:
             logger.warning("Command was not completed: %s", exc)
             reply = f"I couldn't complete that: {exc}" if language != "te" else f"చేయలేకపోయాను: {exc}"
+            self._notify("error", str(exc))
         print(f"KEER: {reply}")
+        self._notify("response", reply)
         self.speaker.speak(reply, language)
         return True
 
     def run_listen(self) -> None:
-        """Continuously process short in-memory chunks after explicit CLI opt-in."""
-        self.brain.check_model()
-        print("=" * 64)
-        print("LIVE LISTENING: microphone is active in repeated short chunks.")
-        print("Say 'Jarvis' followed by a request. Say 'Jarvis stop' or press Ctrl+C to exit.")
-        print("Audio is processed locally in memory and is not saved to disk.")
-        print("=" * 64)
-        armed = False
+        """Continuously process short in-memory chunks after explicit microphone opt-in."""
         try:
+            self._notify("starting", "Checking the local command model…")
+            self.brain.check_model()
+            print("=" * 64)
+            print("LIVE LISTENING: microphone is active in repeated short chunks.")
+            print("Say 'Jarvis' followed by a request. Say 'Jarvis stop' or press Ctrl+C to exit.")
+            print("Audio is processed locally in memory and is not saved to disk.")
+            print("=" * 64)
+            self._notify("ready", "Local models ready. Listening for Jarvis.")
+            armed = False
             while not self._stopped:
+                self._notify("listening", "Mic on — say Jarvis followed by a command.")
                 recording = self.microphone.record(self.seconds)
+                self._notify("processing", "Transcribing locally…")
                 transcript = self.transcriber.transcribe(recording.samples, recording.sample_rate)
                 if not transcript.text:
                     continue
                 print(f"Heard ({transcript.language or 'unknown'}): {transcript.text}")
+                self._notify("transcript", f"You ({transcript.language or 'unknown'}): {transcript.text}")
                 woke, command = extract_wake_command(transcript.text)
                 if woke:
                     armed = True
@@ -125,5 +149,10 @@ class Assistant:
                     break
         except KeyboardInterrupt:
             print("\nStopping KEER.")
+        except (OllamaError, RuntimeError, OSError, ValueError) as exc:
+            if not self._stopped:
+                self._notify("error", str(exc))
         finally:
             self.stop()
+            self.speaker.close()
+            self._notify("stopped", "Microphone stopped.")
