@@ -1,11 +1,20 @@
-# KEER Phase 1 architecture
+# KEER voice-command architecture
 
-`keer.__main__` provides a terminal entry point. `core.assistant` runs a visible,
-push-to-record loop. `audio.microphone` captures finite 16 kHz mono float audio and
-stops PortAudio on both success and failure. `audio.transcription` runs multilingual
-faster-whisper on CPU with int8 computation and only uses locally cached weights.
-`audio.speech` uses Windows SAPI through pyttsx3 for English and reports Telugu as
-text-only because a compatible offline Telugu voice has not been verified.
+`keer.__main__` provides the CLI. `--listen` opts into a visible repeated-chunk
+microphone loop. `core.assistant` waits for an English or Telugu wake phrase,
+then calls `llm.ollama` for one constrained JSON intent. `tools.desktop` checks
+the action and every parameter against registered allowlists before using
+Windows process launch, Explorer, the default browser, or media/navigation keys.
+No model output is passed to a shell.
 
-No Phase 2 model orchestration, desktop control, wake-word listener, or GUI is in
-this delivery. The Ollama installation is not required for Phase 1.
+`audio.microphone` captures finite 16 kHz mono chunks and stops PortAudio after
+each. `audio.transcription` runs multilingual faster-whisper on CPU with int8
+computation and only uses locally cached weights. Ollama is called on
+127.0.0.1 with `llama3.2:3b`, a strict JSON schema, small context/output limits,
+and unloads the model after two idle minutes. English speech output uses
+Windows SAPI through pyttsx3. Telugu output is text-only until a compatible
+offline Telugu voice is verified.
+
+Screen reading, browser DOM interaction, dictation, multi-action planning,
+memory, and a desktop GUI remain future work. KEER performs at most one
+allowlisted action for each wake phrase.

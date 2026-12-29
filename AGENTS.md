@@ -6,4 +6,5 @@
 - Keep Telugu voice synthesis explicitly marked unavailable unless a tested offline Telugu voice is installed.
 - Never commit audio, screenshots, model weights, virtual environments, local databases, or secrets.
 - Run `python -m pytest` and `ruff check .` after code changes.
-- Keep this first delivery scoped to Phase 1 in the project brief.
+- Keep voice actions registered and parameter-validated; never execute generated shell text.
+- Keep microphone listening visible and explicitly activated with `--listen`.

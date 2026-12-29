@@ -9,12 +9,16 @@ import sys
 from keer.audio.microphone import Microphone
 from keer.audio.transcription import Transcriber
 from keer.core.assistant import Assistant, response_for
+from keer.llm.ollama import OllamaBrain
 
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description="Local English and Telugu voice assistant")
     result.add_argument("--model", default="base", help="Cached faster-whisper model (default: base)")
     result.add_argument("--seconds", type=float, default=5, help="Duration of each recording, 0.25–60")
+    result.add_argument("--listen", action="store_true", help="Enable visible continuous, wake-word listening")
+    result.add_argument("--ollama-model", default="llama3.2:3b", help="Installed local Ollama model")
+    result.add_argument("--check-ollama", action="store_true", help="Check local Ollama and selected model")
     result.add_argument("--download-model", metavar="SIZE", help="Explicitly download/cache a Whisper model")
     result.add_argument("--list-microphones", action="store_true", help="List available recording devices")
     result.add_argument("--text", metavar="TEXT", help="Print a sample response without recording")
@@ -46,7 +50,16 @@ def main() -> int:
         if args.text is not None:
             print(response_for(args.text, args.language))
             return 0
-        Assistant(seconds=args.seconds, model=args.model).run()
+        if args.check_ollama:
+            brain = OllamaBrain(args.ollama_model)
+            brain.check_model()
+            print(f"Ollama is ready with {args.ollama_model}.")
+            return 0
+        assistant = Assistant(seconds=args.seconds, model=args.model, ollama_model=args.ollama_model)
+        if args.listen:
+            assistant.run_listen()
+        else:
+            assistant.run()
         return 0
     except (RuntimeError, ValueError, OSError) as exc:
         print(f"KEER: {exc}", file=sys.stderr)
