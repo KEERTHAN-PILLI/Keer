@@ -2,7 +2,7 @@
 
 KEER is a local-first Windows voice assistant. It supports English/Telugu
 transcription, English speech output, Telugu text replies, and safe voice
-commands through a locally installed Ollama model.
+commands through locally installed open models.
 
 ## Quick start
 
@@ -11,20 +11,24 @@ See [docs/SETUP.md](docs/SETUP.md) for setup and verification.
 ```powershell
 py -3.10 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
-.\.venv\Scripts\keer --download-model base
+.\.venv\Scripts\keer --download-model small
+ollama pull qwen3:4b
 .\.venv\Scripts\keer --listen
 ```
 
-Whisper weights are not downloaded implicitly. `--listen` opts into visible
-continuous microphone listening. Say “Jarvis” followed by one request, or
-“Jarvis stop” to exit. Ctrl+C also stops listening. Audio is handled in memory
-and not written to disk.
+The default voice stack is multilingual Whisper small (244M parameters) and
+Qwen3 4B for general command understanding. The existing Qwen2.5 Coder 3B
+remains available for coding-oriented tasks. Whisper and Ollama weights stay
+local; no API keys are needed.
 
-Only wake-qualified speech is sent to local Ollama `llama3.2:3b`. The action
-allowlist can open Chrome, VS Code, Notepad, Calculator, Downloads, Documents,
-Desktop, the KEER project, and HTTPS websites. It also supports volume and page
-scrolling. Model output must pass strict JSON parsing and argument validation.
-Arbitrary shell execution is not available.
+`--listen` opts into visible continuous microphone listening. Say “Jarvis”
+followed by one request, or “Jarvis stop” to exit. Ctrl+C also stops it. Audio
+is handled in memory and not written to disk.
+
+The action allowlist can open Chrome, VS Code, Notepad, Calculator, Downloads,
+Documents, Desktop, the KEER project, and HTTPS websites. It also supports
+volume and page scrolling. Model output must pass JSON parsing and argument
+validation. Arbitrary shell execution is not available.
 
 ## Project map
 
@@ -38,6 +42,6 @@ Arbitrary shell execution is not available.
 
 ## Privacy
 
-Whisper and Ollama run locally. No API key is needed. Local caches, recordings,
-screenshots, databases, and secrets are excluded by `.gitignore`. Opening a
-website requires internet access; the assistant and speech recognition do not.
+Whisper and Ollama run locally. Local caches, recordings, screenshots,
+databases, and secrets are excluded by `.gitignore`. Opening websites requires
+internet access; recognition and command interpretation do not.

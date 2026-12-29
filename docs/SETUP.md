@@ -8,43 +8,48 @@ py -3.10 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-Whisper `base` is multilingual, CPU friendly, and about 150 MB. Download it
-once explicitly while online:
+KEER uses the multilingual Whisper `small` model by default (244 million
+parameters, approximately 500 MB on disk). Download it once explicitly while
+online:
 
 ```powershell
-.\.venv\Scripts\keer --download-model base
+.\.venv\Scripts\keer --download-model small
 ```
 
-Ollama should be running locally with `llama3.2:3b` already installed. Check it:
+The default local command model is Qwen3 4B (about 2.5 GB). Install it with
+Ollama; your existing Ollama installation supports it:
+
+```powershell
+ollama pull qwen3:4b
+```
+
+The current Qwen2.5 Coder 3B remains installed for separate coding use. Verify
+KEER's configured model:
 
 ```powershell
 .\.venv\Scripts\keer --check-ollama
 ```
 
-Start hands-free voice commands. This flag is the explicit opt-in to keep the
-microphone actively listening in short chunks:
+Start hands-free voice commands. This flag explicitly opts into active
+listening in visible short chunks:
 
 ```powershell
 .\.venv\Scripts\keer --listen
 ```
 
 Say “Jarvis” followed by one request, such as “Jarvis, open Notepad” or
-“Jarvis, open YouTube.” Say “Jarvis stop” or press Ctrl+C to exit. KEER prints a
-live-listening banner and does not save audio. The initial actions open Chrome,
-VS Code, Notepad, Calculator, common folders, or an HTTPS website; volume and
-page scrolling are supported too. Unsupported actions are declined.
-Common, clear commands are handled immediately; less common phrasing is
-interpreted by the local 3B model and may take longer on a CPU.
+“Jarvis, open YouTube.” Say “Jarvis stop” or press Ctrl+C to exit. Audio is
+processed in memory and not saved. Change recording chunk duration with
+`--seconds 8`. To use the earlier press-Enter mode, run `keer` without
+`--listen`.
 
-Use `--seconds 8` for longer listening chunks. Use `--list-microphones` to
-inspect available devices. To use the original press-Enter recording mode,
-start `keer` without `--listen`.
+Supported initial actions: open Chrome, VS Code, Notepad, Calculator, common
+folders, or an HTTPS website; change volume; scroll the active page. Unsupported
+actions are declined. English speech output uses Windows SAPI. Telugu replies
+are printed as text because a compatible offline Telugu voice is not installed.
 
-Whisper and Ollama operate locally. Opening a website itself requires internet.
-English voice output uses a Windows SAPI voice. Telugu replies are printed as
-text because a compatible offline Telugu voice is not installed.
-
-Run checks:
+Normal recognition and command understanding are local. Opening websites
+requires internet. Run checks with:
 
 ```powershell
 .\.venv\Scripts\python -m pytest

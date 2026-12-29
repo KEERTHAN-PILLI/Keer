@@ -43,6 +43,7 @@ def test_website_tool_rejects_unsafe_urls(url: str) -> None:
         ("open Notepad", "en", Intent("open_app", "notepad", "", "Opening notepad.")),
         ("open Downloads folder", "en", Intent("open_folder", "downloads", "", "Opening downloads.")),
         ("వాల్యూమ్ పెంచు", "te", Intent("volume", "up", "", "వాల్యూమ్ మార్చాను.")),
+        ("దయచేసి యూట్యూబ్ తెరవండి", "te", Intent("open_website", "none", "https://www.youtube.com", "వెబ్‌సైట్ తెరుస్తున్నాను.")),
         ("scroll down", "en", Intent("scroll", "down", "", "Scrolling down.")),
     ],
 )
@@ -65,3 +66,19 @@ def test_irrelevant_model_url_is_discarded_for_non_website_action() -> None:
     intent = brain.understand("please launch the notes editor", "en")
     assert intent.action == "open_app"
     assert intent.url == ""
+
+
+def test_transcriber_is_unloaded_before_fallback_llm_call() -> None:
+    brain = OllamaBrain()
+    calls: list[str] = []
+    brain._request = lambda *_args, **_kwargs: {
+        "message": {
+            "content": (
+                '{"action":"unsupported","target":"none","url":"",'
+                '"reply":"I cannot do that yet."}'
+            )
+        }
+    }
+    intent = brain.understand("please summarize what is visible", "en", lambda: calls.append("released"))
+    assert intent.action == "unsupported"
+    assert calls == ["released"]

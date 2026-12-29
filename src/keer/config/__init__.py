@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Settings:
-    model: str = "base"
+    model: str = "small"
     compute_type: str = "int8"
     sample_rate: int = 16_000
     recording_seconds: float = 5.0

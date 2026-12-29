@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 
 
@@ -44,7 +45,7 @@ INTENT_SCHEMA = {
 
 
 class OllamaBrain:
-    def __init__(self, model: str = "llama3.2:3b", base_url: str = "http://127.0.0.1:11434") -> None:
+    def __init__(self, model: str = "qwen3:4b", base_url: str = "http://127.0.0.1:11434") -> None:
         self.model = model
         self.base_url = base_url.rstrip("/")
 
@@ -72,10 +73,17 @@ class OllamaBrain:
                 f"Ollama model '{self.model}' is not installed. Available: {', '.join(sorted(names)) or 'none'}."
             )
 
-    def understand(self, command: str, language: str | None) -> Intent:
+    def understand(
+        self,
+        command: str,
+        language: str | None,
+        before_llm: Callable[[], None] | None = None,
+    ) -> Intent:
         direct = self._direct_intent(command, language)
         if direct is not None:
             return direct
+        if before_llm is not None:
+            before_llm()
         language_name = "Telugu" if language == "te" else "English"
         system = (
             "You are KEER, a local Windows voice assistant. Convert one user request into exactly one "
@@ -91,13 +99,16 @@ class OllamaBrain:
             "model": self.model,
             "stream": False,
             "format": INTENT_SCHEMA,
-            "keep_alive": "2m",
+            "keep_alive": 0,
             "options": {"temperature": 0, "num_ctx": 2048, "num_predict": 64},
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": command[:1000]},
             ],
         }
+        if self.model.startswith("qwen3"):
+            # Qwen3 otherwise spends a small voice-command token budget in its reasoning channel.
+            payload["think"] = False
         response = self._request("/api/chat", payload, timeout=45)
         try:
             message = response["message"]["content"]
@@ -130,7 +141,9 @@ class OllamaBrain:
 
         if any(word in text for word in ("don't", "do not", "not ", "close ", "stop ")):
             return None
-        opening_words = ("open", "launch", "start", "ఓపెన్", "తెరువు", "తెరవు")
+        opening_words = (
+            "open", "launch", "start", "ఓపెన్", "తెరువు", "తెరవు", "తెరవండి", "తెరవాలి"
+        )
         opening = any(word in text for word in opening_words)
         if opening:
             apps = {

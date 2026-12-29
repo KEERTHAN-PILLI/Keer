@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,10 +20,15 @@ class Transcript:
 
 
 class Transcriber:
-    def __init__(self, model_size: str = "base", compute_type: str = "int8") -> None:
+    def __init__(self, model_size: str = "small", compute_type: str = "int8") -> None:
         self.model_size = model_size
         self.compute_type = compute_type
         self._model: WhisperModel | None = None
+
+    def unload(self) -> None:
+        """Release Whisper memory before loading an Ollama model on low-RAM PCs."""
+        self._model = None
+        gc.collect()
 
     def _load(self) -> WhisperModel:
         if self._model is None:

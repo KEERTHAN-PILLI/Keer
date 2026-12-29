@@ -32,7 +32,7 @@ def extract_wake_command(text: str) -> tuple[bool, str]:
 
 
 class Assistant:
-    def __init__(self, seconds: float = 5, model: str = "base", ollama_model: str = "llama3.2:3b") -> None:
+    def __init__(self, seconds: float = 5, model: str = "small", ollama_model: str = "qwen3:4b") -> None:
         self.seconds = seconds
         self.microphone = Microphone()
         self.transcriber = Transcriber(model)
@@ -81,7 +81,7 @@ class Assistant:
             self.speaker.speak("Yes?", language)
             return True
         try:
-            intent = self.brain.understand(text, language)
+            intent = self.brain.understand(text, language, before_llm=self.transcriber.unload)
             if intent.action == "unsupported":
                 reply = intent.reply
             else:

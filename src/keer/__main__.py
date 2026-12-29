@@ -14,10 +14,10 @@ from keer.llm.ollama import OllamaBrain
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description="Local English and Telugu voice assistant")
-    result.add_argument("--model", default="base", help="Cached faster-whisper model (default: base)")
+    result.add_argument("--model", default="small", help="Cached multilingual Whisper model (default: small)")
     result.add_argument("--seconds", type=float, default=5, help="Duration of each recording, 0.25–60")
     result.add_argument("--listen", action="store_true", help="Enable visible continuous, wake-word listening")
-    result.add_argument("--ollama-model", default="llama3.2:3b", help="Installed local Ollama model")
+    result.add_argument("--ollama-model", default="qwen3:4b", help="Installed local Ollama model")
     result.add_argument("--check-ollama", action="store_true", help="Check local Ollama and selected model")
     result.add_argument("--download-model", metavar="SIZE", help="Explicitly download/cache a Whisper model")
     result.add_argument("--list-microphones", action="store_true", help="List available recording devices")
