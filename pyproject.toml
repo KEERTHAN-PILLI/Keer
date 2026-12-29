@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keer-assistant"
+version = "0.1.0"
+description = "Local-first English and Telugu voice assistant for Windows"
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "faster-whisper>=1.1,<2",
+    "numpy>=1.24,<3",
+    "pyttsx3>=2.90,<3",
+    "sounddevice>=0.4.6,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "ruff>=0.9,<1"]
+
+[project.scripts]
+keer = "keer.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

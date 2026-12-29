@@ -1,0 +1,31 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Local data and model artifacts
+.env
+.env.*
+*.db
+*.sqlite3
+models/
+model-cache/
+/audio/
+recordings/
+screenshots/
+*.wav
+*.mp3
+*.flac
+*.ogg
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
