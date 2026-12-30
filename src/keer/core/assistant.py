@@ -9,7 +9,7 @@ from collections.abc import Callable
 from keer.audio.microphone import Microphone
 from keer.audio.speech import Speaker
 from keer.audio.transcription import Transcriber
-from keer.llm.ollama import OllamaBrain, OllamaError
+from keer.llm.ollama import PRIMARY_MODEL, OllamaBrain, OllamaError
 from keer.tools.desktop import DesktopTools, ToolError
 
 logger = logging.getLogger(__name__)
@@ -37,14 +37,15 @@ class Assistant:
         self,
         seconds: float = 5,
         model: str = "small",
-        ollama_model: str = "qwen3:4b",
+        ollama_model: str = PRIMARY_MODEL,
         on_event: Callable[[str, str], None] | None = None,
+        ollama_keep_alive: str | int | None = None,
     ) -> None:
         self.seconds = seconds
         self.microphone = Microphone()
         self.transcriber = Transcriber(model)
         self.speaker = Speaker()
-        self.brain = OllamaBrain(ollama_model)
+        self.brain = OllamaBrain(ollama_model, keep_alive=ollama_keep_alive)
         self.tools = DesktopTools()
         self.on_event = on_event
         self._stopped = False
@@ -118,6 +119,7 @@ class Assistant:
         try:
             self._notify("starting", "Checking the local command model…")
             self.brain.check_model()
+            self.brain.prepare_model()
             print("=" * 64)
             print("LIVE LISTENING: microphone is active in repeated short chunks.")
             print("Say 'Jarvis' followed by a request. Say 'Jarvis stop' or press Ctrl+C to exit.")

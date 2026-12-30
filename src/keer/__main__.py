@@ -10,7 +10,7 @@ import sys
 from keer.audio.microphone import Microphone
 from keer.audio.transcription import Transcriber
 from keer.core.assistant import Assistant, response_for
-from keer.llm.ollama import OllamaBrain
+from keer.llm.ollama import OllamaBrain, select_model
 
 
 class _NullTextStream(io.TextIOBase):
@@ -33,7 +33,22 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--seconds", type=float, default=5, help="Duration of each recording, 0.25–60")
     result.add_argument("--listen", action="store_true", help="Enable visible continuous, wake-word listening")
     result.add_argument("--console", action="store_true", help="Use the earlier press-Enter console mode")
-    result.add_argument("--ollama-model", default="qwen3:4b", help="Installed local Ollama model")
+    result.add_argument(
+        "--ollama-model",
+        help="Override the selected local model (default: Qwen3 1.7B)",
+    )
+    result.add_argument(
+        "--advanced-reasoning",
+        action="store_true",
+        help="Use the optional Qwen3 4B Instruct model instead of the primary model",
+    )
+    result.add_argument(
+        "--model-keep-alive",
+        help=(
+            "Override Ollama residency (default: primary 10m; advanced unloads after each request). "
+            "Use 0 to unload immediately."
+        ),
+    )
     result.add_argument("--check-ollama", action="store_true", help="Check local Ollama and selected model")
     result.add_argument("--download-model", metavar="SIZE", help="Explicitly download/cache a Whisper model")
     result.add_argument("--list-microphones", action="store_true", help="List available recording devices")
@@ -57,6 +72,7 @@ def main() -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     try:
+        ollama_model = select_model(args.advanced_reasoning, args.ollama_model)
         if args.download_model:
             print(f"Downloading multilingual Whisper '{args.download_model}' to the local model cache…")
             path = Transcriber.download(args.download_model)
@@ -71,20 +87,30 @@ def main() -> int:
             print(response_for(args.text, args.language))
             return 0
         if args.check_ollama:
-            brain = OllamaBrain(args.ollama_model)
+            brain = OllamaBrain(ollama_model, keep_alive=args.model_keep_alive)
             brain.check_model()
-            print(f"Ollama is ready with {args.ollama_model}.")
+            print(f"Ollama is ready with {ollama_model}.")
             return 0
         if args.listen:
-            assistant = Assistant(seconds=args.seconds, model=args.model, ollama_model=args.ollama_model)
+            assistant = Assistant(
+                seconds=args.seconds,
+                model=args.model,
+                ollama_model=ollama_model,
+                ollama_keep_alive=args.model_keep_alive,
+            )
             assistant.run_listen()
         elif args.console:
-            assistant = Assistant(seconds=args.seconds, model=args.model, ollama_model=args.ollama_model)
+            assistant = Assistant(
+                seconds=args.seconds,
+                model=args.model,
+                ollama_model=ollama_model,
+                ollama_keep_alive=args.model_keep_alive,
+            )
             assistant.run()
         else:
             from keer.ui.app import run_gui
 
-            run_gui()
+            run_gui(ollama_model=ollama_model, ollama_keep_alive=args.model_keep_alive)
         return 0
     except (RuntimeError, ValueError, OSError) as exc:
         print(f"KEER: {exc}", file=sys.stderr)

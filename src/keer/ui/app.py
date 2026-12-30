@@ -8,10 +8,13 @@ import tkinter as tk
 from tkinter import ttk
 
 from keer.core.assistant import Assistant
+from keer.llm.ollama import PRIMARY_MODEL
 
 
 class KeerWindow:
-    def __init__(self) -> None:
+    def __init__(
+        self, ollama_model: str = PRIMARY_MODEL, ollama_keep_alive: str | int | None = None
+    ) -> None:
         self.root = tk.Tk()
         self.root.title("KEER — JARVIS Voice Assistant")
         self.root.geometry("760x580")
@@ -19,6 +22,8 @@ class KeerWindow:
         self.root.configure(bg="#0b1220")
         self.events: queue.SimpleQueue[tuple[str, str]] = queue.SimpleQueue()
         self.assistant: Assistant | None = None
+        self.ollama_model = ollama_model
+        self.ollama_keep_alive = ollama_keep_alive
         self.worker: threading.Thread | None = None
         self._build()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -181,7 +186,11 @@ class KeerWindow:
     def start(self) -> None:
         if self.worker is not None and self.worker.is_alive():
             return
-        self.assistant = Assistant(on_event=self._emit)
+        self.assistant = Assistant(
+            ollama_model=self.ollama_model,
+            ollama_keep_alive=self.ollama_keep_alive,
+            on_event=self._emit,
+        )
         self.start_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
         self._set_status("◌ STARTING", "Loading local models…", "#fbbf24")
@@ -202,5 +211,7 @@ class KeerWindow:
         self.root.mainloop()
 
 
-def run_gui() -> None:
-    KeerWindow().run()
+def run_gui(
+    ollama_model: str = PRIMARY_MODEL, ollama_keep_alive: str | int | None = None
+) -> None:
+    KeerWindow(ollama_model, ollama_keep_alive).run()
