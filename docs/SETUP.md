@@ -16,19 +16,31 @@ online:
 .\.venv\Scripts\keer --download-model small
 ```
 
-The default local command model is Qwen3 4B (about 2.5 GB). Install it with
-Ollama; your existing Ollama installation supports it:
+The primary local command model is Qwen3 1.7B (about 1.4 GB). Install it
+explicitly with Ollama:
 
 ```powershell
-ollama pull qwen3:4b
+ollama pull qwen3:1.7b
 ```
 
-The current Qwen2.5 Coder 3B remains installed for separate coding use. Verify
-KEER's configured model:
+For optional advanced reasoning, install Qwen3 4B Instruct (about 2.5 GB):
+
+```powershell
+ollama pull qwen3:4b-instruct
+```
+
+The existing Qwen2.5 Coder 3B can remain installed for separate coding use.
+Verify KEER's default model:
 
 ```powershell
 .\.venv\Scripts\keer --check-ollama
 ```
+
+Use the advanced model for a session with `keer --advanced-reasoning` or
+`.\.venv\Scripts\keer-desktop --advanced-reasoning`. `--ollama-model NAME`
+overrides either selection. The primary model stays warm for 10 minutes by
+default; the advanced model unloads after each request to limit RAM use. Set
+`--model-keep-alive 5m` (or another Ollama duration) to override either policy.
 
 Start KEER. The desktop window opens and begins visible listening automatically
 when you run it. Use `keer-desktop` to open the window without a terminal.
@@ -57,6 +69,16 @@ requires internet. Run checks with:
 .\.venv\Scripts\python -m pytest
 .\.venv\Scripts\ruff check .
 ```
+
+Run the local 30-command English/Telugu routing benchmark (no microphone or
+desktop actions are executed) with either installed model:
+
+```powershell
+.\.venv\Scripts\python benchmarks\intent_benchmark.py --model qwen3:1.7b
+.\.venv\Scripts\python benchmarks\intent_benchmark.py --model qwen3:4b-instruct
+```
+
+Add `--details` to include individual cases in the JSON output.
 
 If Windows microphone privacy settings block capture, enable microphone access
 for desktop apps in Windows Settings → Privacy & security → Microphone.
